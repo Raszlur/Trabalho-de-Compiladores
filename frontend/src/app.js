@@ -16,6 +16,8 @@ const tokenTableBodyElement = document.querySelector("#token-table-body");
 const lexicalErrorsElement = document.querySelector("#lexical-errors");
 const syntaxStatusElement = document.querySelector("#syntax-status");
 const syntaxErrorsElement = document.querySelector("#syntax-errors");
+const semanticStatusElement = document.querySelector("#semantic-status");
+const semanticErrorsElement = document.querySelector("#semantic-errors");
 const astTreeElement = document.querySelector("#ast-tree");
 const aiQuestionElement = document.querySelector("#ai-question");
 const aiQuestionButtonElement = document.querySelector("#ai-question-button");
@@ -47,6 +49,15 @@ function renderSyntaxErrors(errors) {
     const item = document.createElement("li");
     item.textContent = `${error.mensagem} Esperado: ${error.esperado.join(", ")}.`;
     syntaxErrorsElement.append(item);
+  });
+}
+
+function renderSemanticErrors(errors) {
+  semanticErrorsElement.replaceChildren();
+  errors.forEach((error) => {
+    const item = document.createElement("li");
+    item.textContent = error.mensagem;
+    semanticErrorsElement.append(item);
   });
 }
 
@@ -150,6 +161,8 @@ function showAnalysis(data, codigo) {
   renderLexicalErrors(data.erros);
   renderSyntaxErrors(data.sintatico.erros);
   syntaxStatusElement.textContent = data.sintatico.mensagem;
+  renderSemanticErrors(data.semantico.erros);
+  semanticStatusElement.textContent = data.semantico.mensagem;
   astTreeElement.replaceChildren();
   if (data.sintatico.ast) {
     const tree = document.createElement("ul");
@@ -163,10 +176,12 @@ function showAnalysis(data, codigo) {
   }
   downloadAstButtonElement.disabled = !lastAst;
 
-  const successful = data.lexico.sucesso && data.sintatico.sucesso;
+  const successful = data.lexico.sucesso && data.sintatico.sucesso && data.semantico.sucesso;
   const resultType = successful ? "success" : "error";
   showResult(
-    successful ? "Análise léxica e sintática concluída com sucesso." : "A análise encontrou problemas.",
+    successful
+      ? "Análises léxica, sintática e semântica concluídas com sucesso."
+      : "A análise encontrou problemas.",
     resultType,
     `${data.linhas} linha(s), ${data.caracteres} caractere(s) e ${data.tokens.length} token(s).`,
   );
@@ -174,8 +189,10 @@ function showAnalysis(data, codigo) {
     statusElement.textContent = "Parser não executado: corrija os erros léxicos indicados.";
   } else if (!data.sintatico.sucesso) {
     statusElement.textContent = "Scanner concluído; corrija os erros sintáticos indicados.";
+  } else if (!data.semantico.sucesso) {
+    statusElement.textContent = "Análise sintática concluída; corrija os erros semânticos indicados.";
   } else {
-    statusElement.textContent = "Análise léxica e sintática concluída.";
+    statusElement.textContent = "Análises léxica, sintática e semântica concluídas.";
   }
 }
 

@@ -1,6 +1,6 @@
 # Fluxo e notas para Materiais e Métodos
 
-## Fluxo implementado e próxima etapa
+## Fluxo implementado
 
 ```mermaid
 flowchart TD
@@ -14,7 +14,8 @@ flowchart TD
     H --> I{Programa segue a gramática?}
     I -- Sim --> J[Construção da AST JSON]
     I -- Não --> K[Primeiro erro sintático localizado]
-    J --> L[Frontend apresenta tokens e AST]
+    J --> S[Verificação semântica de identificadores definidos]
+    S --> L[Frontend apresenta tokens, diagnósticos e AST]
     K --> L
     G --> L
     L --> M{Solicitação opcional de explicação?}
@@ -22,7 +23,6 @@ flowchart TD
     N --> O[Llama 3.2 gera explicação didática]
     O --> P[Frontend identifica texto gerado por IA]
     M -- Não --> Q[Compilador funciona sem serviço de IA]
-    L --> R[Etapa 5: análise semântica, ainda não implementada]
 ```
 
 ## Notas metodológicas registradas
@@ -31,10 +31,11 @@ flowchart TD
 - **Analisador léxico:** scanner manual já existente; classifica tokens, registra linha/coluna e acumula erros.
 - **Parser:** descendente recursivo manual, sem biblioteca externa. Cada nível de precedência tem uma função; a gramática está em [`gramatica.md`](gramatica.md).
 - **Posições e blocos:** o parser reutiliza linha e coluna dos tokens para delimitar instruções e blocos indentados. Não altera tokens nem adiciona tokens de fim de linha ao scanner.
-- **Saída:** AST JSON com tipo, atributos, filhos, posições inicial/final e produção reconhecida; diagnósticos sintáticos claros.
+- **Saída:** AST JSON com tipo, atributos, filhos, posições inicial/final e produção reconhecida; diagnósticos sintáticos e semânticos claros.
+- **Análise semântica:** verifica identificadores usados antes de atribuição. Após um `if`/`else`, uma atribuição só é garantida se ocorrer em ambos os ramos; não há checagem de tipos.
 - **Decisão em erro léxico:** parser não executa; os tokens parciais e erros léxicos continuam visíveis para evitar diagnósticos sintáticos derivados de entrada incompleta.
 - **Recuperação:** apenas o primeiro erro sintático é retornado; não há sincronização por `;` ou dedent.
-- **IA opcional:** Ollama + `llama3.2` é explicação auxiliar. O backend recompila a entrada e inclui no contexto somente resultados produzidos pelo scanner/parser; a IA não define tokens, AST ou diagnósticos oficiais. A aplicação base não depende do modelo.
+- **IA opcional:** Ollama + `llama3.2` é explicação auxiliar. O backend recompila a entrada e inclui no contexto somente resultados produzidos pelo scanner/parser/analisador semântico; a IA não define tokens, AST ou diagnósticos oficiais. A aplicação base não depende do modelo.
 - **Critérios de avaliação definidos antes dos resultados:** aceitar produções documentadas; rejeitar construções fora do escopo e entradas incompletas; conferir precedência/associatividade da AST; verificar posição de nós/erros; assegurar contrato léxico legado e endpoint; confirmar que falhas da IA não afetam o compilador.
 
 ## Casos de avaliação

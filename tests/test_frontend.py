@@ -21,6 +21,8 @@ class FrontendContractTestCase(unittest.TestCase):
             "lexical-errors",
             "syntax-errors",
             "syntax-status",
+            "semantic-errors",
+            "semantic-status",
             "ast-tree",
             "ai-question",
             "ai-question-button",

@@ -54,6 +54,8 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(data["caracteres"], 7)
         self.assertTrue(data["lexico"]["sucesso"])
         self.assertTrue(data["sintatico"]["sucesso"])
+        self.assertTrue(data["semantico"]["executado"])
+        self.assertTrue(data["semantico"]["sucesso"])
         self.assertEqual(data["sintatico"]["ast"]["filhos"][0]["tipo"], "ATRIBUICAO")
 
     def test_analyze_reports_lexical_errors_without_failing_request(self):
@@ -63,6 +65,7 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(data["tokens"][0]["lexema"], "x")
         self.assertEqual(data["erros"][0]["tipo"], "ERRO_LEXICO")
         self.assertFalse(data["sintatico"]["executado"])
+        self.assertFalse(data["semantico"]["executado"])
         self.assertIsNone(data["sintatico"]["ast"])
 
     def test_analyze_reports_syntax_errors_without_discarding_tokens(self):
@@ -70,9 +73,29 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(data["lexico"]["sucesso"])
         self.assertFalse(data["sintatico"]["sucesso"])
+        self.assertFalse(data["semantico"]["executado"])
         self.assertIsNone(data["sintatico"]["ast"])
         self.assertEqual(data["sintatico"]["erros"][0]["tipo"], "ERRO_SINTATICO")
         self.assertEqual([token["lexema"] for token in data["tokens"]], ["x", "=", "1", "+"])
+
+    def test_analyze_reports_semantic_error_for_identifier_used_before_assignment(self):
+        source = (
+            "numero = a\n"
+            "if numero > 0:\n"
+            "    resultado = numero + 1\n"
+            "else:\n"
+            "    resultado = 0\n"
+        )
+        status, data = self.request("POST", "/api/analyze", {"codigo": source})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["lexico"]["sucesso"])
+        self.assertTrue(data["sintatico"]["sucesso"])
+        self.assertFalse(data["semantico"]["sucesso"])
+        self.assertEqual(data["semantico"]["erros"][0]["identificador"], "a")
+        self.assertEqual(
+            (data["semantico"]["erros"][0]["linha"], data["semantico"]["erros"][0]["coluna"]),
+            (1, 10),
+        )
 
     def test_ai_endpoint_uses_actual_selected_token_and_returns_model_explanation(self):
         ollama_response = io.BytesIO(
@@ -95,6 +118,8 @@ class ApiTestCase(unittest.TestCase):
         request = mocked_urlopen.call_args.args[0]
         self.assertEqual(request.full_url, "http://ollama:11434/api/chat")
         body = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(body["model"], "llama3.2:1b")
+        self.assertEqual(body["options"]["num_predict"], 128)
         prompt = json.loads(body["messages"][1]["content"])
         self.assertEqual(prompt["contexto"]["tokenSelecionado"]["lexema"], "10")
 

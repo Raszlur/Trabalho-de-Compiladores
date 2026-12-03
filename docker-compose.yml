@@ -2,9 +2,12 @@ services:
   backend:
     build:
       context: ./backend
+    depends_on:
+      - ollama
     environment:
       OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_MODEL: llama3.2
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-300}
     expose:
       - "8000"
     restart: unless-stopped
@@ -20,8 +23,8 @@ services:
 
   ollama:
     image: ollama/ollama:latest
-    profiles:
-      - ai
+    environment:
+      OLLAMA_KEEP_ALIVE: 15m
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama

@@ -5,6 +5,7 @@ WORKDIR /app
 COPY server.py .
 COPY scanner.py .
 COPY parser.py .
+COPY semantic.py .
 
 EXPOSE 8000
 
